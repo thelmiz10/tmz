@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thelmiz – Avenue Living Log Formatter</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 10px;
+    background: linear-gradient(145deg, #faf8f5 0%, #f4efe6 55%, #f7f4ef 100%);
+    color: #292524;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    background: rgba(255, 253, 250, 0.95);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid #e7e2d8;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 12px 28px -6px rgba(41, 37, 36, 0.06), 0 4px 10px -2px rgba(41, 37, 36, 0.03);
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 9px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid #efeae1;
+    gap: 6px;
+  }
+
+  .app-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding-top: 3px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5c8374;
+    box-shadow: 0 0 0 3px rgba(92, 131, 116, 0.16);
+    flex-shrink: 0;
+  }
+
+  .app-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1c1917;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .id-badge {
+    font-size: 10px;
+    font-weight: 600;
+    background: #f1f6f3;
+    color: #2c4a3e;
+    border: 1px solid #d2e2d8;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .hdr-btn {
+    background: #f7f4ef;
+    border: 1px solid #e7e2d8;
+    color: #57534e;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+
+  .hdr-btn:hover {
+    background: #efeae1;
+    color: #1c1917;
+    border-color: #d6cfc2;
+  }
+
+  .hdr-btn.auto-on {
+    background: #f1f6f3;
+    border-color: #b7d0c1;
+    color: #2c4a3e;
+  }
+
+  /* Shift Log Counter Pill (Directly Below Lock Option) */
+  .log-counter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #faf8f5;
+    border: 1px solid #e2dbd0;
+    border-radius: 7px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #57534e;
+  }
+
+  .log-counter-pill b {
+    color: #2c4a3e;
+    font-weight: 700;
+  }
+
+  .counter-adj {
+    background: #efeae1;
+    border: none;
+    color: #44403c;
+    border-radius: 4px;
+    padding: 0 5px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 15px;
+    transition: background 0.12s;
+  }
+
+  .counter-adj:hover {
+    background: #e2dbd0;
+  }
+
+  /* Input Row + Paste/Clear Buttons */
+  .top-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  input#rawInput {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    color: #1c1917;
+    background: #faf8f5;
+    border: 1.5px solid #d6cfc2;
+    border-radius: 10px;
+    outline: none;
+    transition: all 0.18s ease;
+  }
+
+  input#rawInput::placeholder {
+    color: #a8a29e;
+  }
+
+  input#rawInput:focus {
+    background: #ffffff;
+    border-color: #9e6b55;
+    box-shadow: 0 0 0 3.5px rgba(158, 107, 85, 0.13);
+  }
+
+  .paste-btn {
+    height: 36px;
+    padding: 0 11px;
+    background: #f1f6f3;
+    border: 1.5px solid #c6dcd0;
+    color: #2c4a3e;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .paste-btn:hover {
+    background: #e3eee8;
+    border-color: #b1cfc0;
+  }
+
+  .clear-btn {
+    height: 36px;
+    padding: 0 9px;
+    background: #faf8f5;
+    border: 1.5px solid #e2dbd0;
+    color: #78716c;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .clear-btn:hover {
+    background: #efeae1;
+    color: #1c1917;
+  }
+
+  /* Detected Tag Preview */
+  .detected-pill {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    background: #f4f1ea;
+    border: 1px solid #e4ddd0;
+    color: #44403c;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+
+  /* Unmapped Building Bar + Save Rule */
+  .manual-bar {
+    display: none;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: #fdf6ec;
+    border: 1px solid #ead4b7;
+    padding: 6px 9px;
+    border-radius: 9px;
+  }
+
+  .manual-bar span {
+    font-size: 11px;
+    font-weight: 600;
+    color: #8c5a32;
+    white-space: nowrap;
+  }
+
+  .manual-bar select {
+    flex: 1;
+    min-width: 160px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid #dfc29e;
+    background: #ffffff;
+    color: #292524;
+    font-size: 11.5px;
+    outline: none;
+  }
+
+  .save-rule-btn {
+    background: #9e6b55;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .save-rule-btn:hover {
+    background: #835440;
+  }
+
+  /* Groups & Grids */
+  .group {
+    margin-bottom: 9px;
+  }
+
+  .group:last-of-type {
+    margin-bottom: 0;
+  }
+
+  .group h3 {
+    margin: 0 0 4px 2px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #78716c;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+
+  button.preset {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    text-align: left;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    overflow: hidden;
+    transition: all 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(41, 37, 36, 0.02);
+  }
+
+  button.preset span.lbl {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kbd-hint {
+    font-size: 9.5px;
+    font-weight: 700;
+    opacity: 0.55;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.05);
+    flex-shrink: 0;
+  }
+
+  button.preset:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(41, 37, 36, 0.05);
+  }
+
+  button.preset:active {
+    transform: scale(0.985);
+  }
+
+  .res {
+    background: #f1f6f3;
+    border-color: #d2e2d8;
+    color: #2c4a3e;
+  }
+  .res:hover {
+    background: #e5efe9;
+    border-color: #b7d0c1;
+  }
+
+  .stf {
+    background: #f3f2f8;
+    border-color: #dad6eb;
+    color: #3f3863;
+  }
+  .stf:hover {
+    background: #e8e5f3;
+    border-color: #c3bddc;
+  }
+
+  .off {
+    background: #fbf3ee;
+    border-color: #ebd5c8;
+    color: #6e3d28;
+  }
+  .off:hover {
+    background: #f6e7de;
+    border-color: #dec0ae;
+  }
+
+  /* Copied & Submitted Banner */
+  .copied-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #f1f6f3;
+    border: 1px solid #b7d0c1;
+    color: #2c4a3e;
+    padding: 6px 9px;
+    border-radius: 9px;
+    margin-top: 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(44, 74, 62, 0.06);
+  }
+
+  .copied-box span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .copied-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .copied-box button {
+    background: #466d5d;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+
+  .copied-box button:hover {
+    background: #355447;
+  }
+
+  .copied-box button.form-btn {
+    background: #3f3863;
+  }
+
+  .copied-box button.form-btn:hover {
+    background: #2f294d;
+  }
+
+  /* Recent Shift Logs Drawer */
+  .history-wrap {
+    margin-top: 8px;
+    border-top: 1px solid #efeae1;
+    padding-top: 6px;
+  }
+
+  .history-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #78716c;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .history-list {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .hist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #faf8f5;
+    border: 1px solid #e7e2d8;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: #44403c;
+  }
+
+  .hist-item span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hist-item button {
+    background: #efeae1;
+    border: none;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #292524;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .hist-item button:hover {
+    background: #e2dbd0;
+  }
+
+  /* Shift Break Mini-Game: Snake Eat */
+  .game-section {
+    max-width: 560px;
+    margin: 12px auto 0;
+    background: rgba(255, 253, 250, 0.95);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid #e7e2d8;
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 24px -6px rgba(41, 37, 36, 0.05);
+  }
+
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #57534e;
+  }
+
+  .game-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #2c4a3e;
+  }
+
+  .game-canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid #d6cfc2;
+    background: #f4f1ea;
+    touch-action: none;
+  }
+
+  canvas#snakeCanvas {
+    display: block;
+    width: 100%;
+    height: 196px;
+  }
+
+  .game-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(28, 25, 23, 0.64);
+    backdrop-filter: blur(3px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #faf8f5;
+    text-align: center;
+    padding: 10px;
+  }
+
+  .game-overlay p {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e7e2d8;
+  }
+
+  .game-start-btn {
+    background: linear-gradient(135deg, #5c8374 0%, #466d5d 100%);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .game-start-btn:hover {
+    opacity: 0.94;
+  }
+
+  .snake-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 7px;
+    gap: 8px;
+  }
+
+  .dpad-row {
+    display: flex;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .dir-btn {
+    flex: 1;
+    height: 30px;
+    background: #f7f4ef;
+    border: 1px solid #dfd7c8;
+    border-radius: 8px;
+    color: #292524;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.1s;
+  }
+
+  .dir-btn:active {
+    background: #e7dfd1;
+  }
+
+  .game-hint {
+    font-size: 10.5px;
+    color: #78716c;
+    white-space: nowrap;
+  }
+
+  /* Lock Screen Card */
+  .lock-card {
+    max-width: 340px;
+    margin: 48px auto;
+    background: rgba(255, 253, 250, 0.96);
+    backdrop-filter: blur(14px);
+    border: 1px solid #e7e2d8;
+    border-radius: 18px;
+    padding: 24px 20px;
+    box-shadow: 0 14px 32px -6px rgba(41, 37, 36, 0.08);
+    text-align: center;
+  }
+
+  .lock-icon {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 10px;
+    background: #f6ebe5;
+    color: #8c523a;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .lock-card h2 {
+    margin: 0 0 5px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1c1917;
+    letter-spacing: -0.01em;
+  }
+
+  .lock-card p {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    color: #78716c;
+  }
+
+  .pin-row {
+    display: flex;
+    gap: 7px;
+  }
+
+  .pin-row input {
+    flex: 1;
+    height: 38px;
+    padding: 0 10px;
+    font-size: 15px;
+    letter-spacing: 4px;
+    text-align: center;
+    background: #faf8f5;
+    border: 1.5px solid #d6cfc2;
+    border-radius: 10px;
+    outline: none;
+    transition: all 0.18s;
+  }
+
+  .pin-row input:focus {
+    background: #fff;
+    border-color: #9e6b55;
+    box-shadow: 0 0 0 3.5px rgba(158, 107, 85, 0.13);
+  }
+
+  .pin-row button {
+    height: 38px;
+    padding: 0 16px;
+    background: linear-gradient(135deg, #9e6b55 0%, #835440 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(131, 84, 64, 0.22);
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .pin-row button:hover {
+    opacity: 0.94;
+  }
+
+  .pin-row button:active {
+    transform: scale(0.98);
+  }
+
+  .pin-err {
+    color: #be123c;
+    font-size: 11.5px;
+    margin-top: 9px;
+    min-height: 16px;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+<div class="lock-card" id="lockScreen">
+  <div class="lock-icon">🔒</div>
+  <h2>Thelmiz – Avenue Living</h2>
+  <p>Enter your PIN to open your personal log formatter</p>
+  <form class="pin-row" onsubmit="unlockApp(event)">
+    <input type="password" id="pinInput" inputmode="numeric" maxlength="12" placeholder="••••" autofocus />
+    <button type="submit">Unlock</button>
+  </form>
+  <div class="pin-err" id="pinErr"></div>
+</div>
+
+<div id="mainContent" style="display:none;">
+  <div class="wrap" id="appWrap">
+    <div class="app-header">
+      <div class="app-title-wrap">
+        <span class="status-dot"></span>
+        <span class="app-title">Avenue Living Log Formatter</span>
+        <span class="id-badge">Thelmiz • 14187</span>
+      </div>
+      <div class="header-right">
+        <div class="header-actions">
+          <button class="hdr-btn auto-on" id="autoSubmitToggle" onclick="toggleAutoSubmit()" title="Toggle automatic Google Form submission on preset click">⚡ Auto-Submit: ON</button>
+          <button class="hdr-btn" onclick="lockApp()" title="Lock access">🔒 Lock</button>
+        </div>
+        <div class="log-counter-pill" title="Live Shift Log Count (1:00 PM – 10:00 PM IST)">
+          <span>Shift Logs: <b id="shiftCountVal">0</b></span>
+          <button type="button" class="counter-adj" onclick="adjustShiftCount(-1)" title="Decrease count">−</button>
+          <button type="button" class="counter-adj" onclick="adjustShiftCount(1)" title="Increase count">+</button>
+          <button type="button" class="counter-adj" onclick="resetShiftCount()" title="Reset shift count to 0">↺</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-row">
+      <input type="text" id="rawInput" placeholder="Tap here to auto-paste Ring alert..." />
+      <button class="clear-btn" onclick="clearInput()" title="Clear input">✕</button>
+      <button class="paste-btn" onclick="pasteFromClipboard(true)" title="Read clipboard">📋 Paste</button>
+    </div>
+
+    <div class="detected-pill" id="detectedPill">
+      <span id="detectedText"></span>
+      <span id="detectedTime" style="font-weight:700;color:#2c4a3e;"></span>
+    </div>
+
+    <div class="manual-bar" id="manualBar">
+      <span>Unmapped Tag:</span>
+      <select id="bldgSelect"></select>
+      <button type="button" class="save-rule-btn" onclick="saveCustomTagRule()">+ Save Tag Rule</button>
+    </div>
+
+    <div class="group">
+      <h3><span>Resident Movement</span><span style="font-weight:500;opacity:.75;">Keys 1–8</span></h3>
+      <div class="grid" id="grid-res"></div>
+    </div>
+    <div class="group">
+      <h3><span>Visitor / Staff on Site</span><span style="font-weight:500;opacity:.75;">Key 9</span></h3>
+      <div class="grid" id="grid-stf"></div>
+    </div>
+    <div class="group"><h3>New Movement off site</h3><div class="grid" id="grid-off"></div></div>
+
+    <div class="copied-box" id="copiedBox" style="display:none;">
+      <span id="copiedText"></span>
+      <div class="copied-actions">
+        <button onclick="copyLast()">Copy</button>
+        <button onclick="submitLastAgain()" title="Re-submit this entry to Google Form">Resend</button>
+        <button class="form-btn" onclick="openPrefilledForm()" title="Open pre-filled Google Form in new tab">Form ↗</button>
+      </div>
+    </div>
+
+    <div class="history-wrap" id="historyWrap" style="display:none;">
+      <div class="history-head" onclick="toggleHistory()">
+        <span id="historyTitle">Recent Shift Logs (0)</span>
+        <span id="historyArrow">▾ Show</span>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- Snake Eat Mini-Game Below Recent Shift Logs -->
+  <div class="game-section">
+    <div class="game-header">
+      <span>🐍 Snake Eat</span>
+      <div class="game-stats">
+        <span>Score: <b id="snakeScore">0</b></span>
+        <span>Best: <b id="snakeBest">0</b></span>
+      </div>
+    </div>
+    <div class="game-canvas-wrap">
+      <canvas id="snakeCanvas" width="532" height="196"></canvas>
+      <div class="game-overlay" id="snakeOverlay">
+        <p id="snakeMsg">Eat the apples &amp; grow without hitting walls or yourself!</p>
+        <button type="button" class="game-start-btn" onclick="startSnakeGame()">▶ Play Snake</button>
+      </div>
+    </div>
+    <div class="snake-controls">
+      <div class="dpad-row">
+        <button type="button" class="dir-btn" onclick="setSnakeDir(-1,0)">◀</button>
+        <button type="button" class="dir-btn" onclick="setSnakeDir(0,-1)">▲</button>
+        <button type="button" class="dir-btn" onclick="setSnakeDir(0,1)">▼</button>
+        <button type="button" class="dir-btn" onclick="setSnakeDir(1,0)">▶</button>
+      </div>
+      <span class="game-hint">Arrows / WASD / Swipe</span>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden iframe fallback for direct Google Form submission -->
+<iframe name="hiddenFormFrame" id="hiddenFormFrame" style="display:none;"></iframe>
+
+<script>
+// Personal hardcoded profile — zero setup required
+const MY_PROFILE = {
+  cro: "Thelmiz Muhammed Ali",
+  emp: "14187",
+  staff: "90A",
+  doc: "Activity Logs",
+  codes: "Code 1"
+};
+
+const ACCESS_PIN = "9865";
+const STORAGE_KEY = "thelmiz_al_unlocked_v1";
+const CUSTOM_RULES_KEY = "thelmiz_custom_tag_rules_v1";
+const HISTORY_KEY = "thelmiz_shift_history_v1";
+const AUTO_SUBMIT_KEY = "thelmiz_auto_submit_v1";
+const SHIFT_COUNT_KEY = "thelmiz_shift_count_v1";
+
+const FORM_ID = "1FAIpQLScYoonvPgt49zSwoBdZDQddyvN8h-slPCFlwowLcvyFnksFwQ";
+const FORM_VIEW_URL = `https://docs.google.com/forms/d/e/${FORM_ID}/viewform`;
+const FORM_SUBMIT_URL = `https://docs.google.com/forms/d/e/${FORM_ID}/formResponse`;
+
+const FORM_ENTRIES = {
+  cro: "entry.288538840",
+  staff: "entry.758514764",
+  emp: "entry.2049282872",
+  doc: "entry.1214780893",
+  codes: "entry.683122914",
+  act: "entry.1213937880",
+  bname: "entry.862358152",
+  baddr: "entry.1950886056",
+  tag: "entry.2092637792",
+  notes: "entry.1203880716"
+};
+
+const lockScreen = document.getElementById("lockScreen");
+const mainContent = document.getElementById("mainContent");
+const pinInput = document.getElementById("pinInput");
+const pinErr = document.getElementById("pinErr");
+
+/* =========================================================
+   LIVE SHIFT LOG COUNTER (Auto-resets per IST shift date)
+   ========================================================= */
+function getIstDateKey() {
+  try {
+    return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  } catch (_) {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function getShiftCountState() {
+  const todayKey = getIstDateKey();
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHIFT_COUNT_KEY) || "null");
+    if (saved && saved.date === todayKey && typeof saved.count === "number") {
+      return saved;
+    }
+  } catch (_) {}
+  return { date: todayKey, count: 0 };
+}
+
+function saveShiftCount(count) {
+  const safeCount = Math.max(0, count);
+  const state = { date: getIstDateKey(), count: safeCount };
+  try { localStorage.setItem(SHIFT_COUNT_KEY, JSON.stringify(state)); } catch (_) {}
+  const el = document.getElementById("shiftCountVal");
+  if (el) el.textContent = String(safeCount);
+}
+
+function loadShiftCount() {
+  const state = getShiftCountState();
+  saveShiftCount(state.count);
+}
+
+function adjustShiftCount(delta) {
+  const state = getShiftCountState();
+  saveShiftCount(state.count + delta);
+}
+
+function resetShiftCount() {
+  saveShiftCount(0);
+}
+
+let autoSubmitEnabled = true;
+try {
+  const savedAuto = localStorage.getItem(AUTO_SUBMIT_KEY);
+  if (savedAuto === "0") autoSubmitEnabled = false;
+} catch (_) {}
+
+function updateAutoSubmitUI() {
+  const btn = document.getElementById("autoSubmitToggle");
+  if (!btn) return;
+  if (autoSubmitEnabled) {
+    btn.textContent = "⚡ Auto-Submit: ON";
+    btn.classList.add("auto-on");
+  } else {
+    btn.textContent = "⚡ Auto-Submit: OFF";
+    btn.classList.remove("auto-on");
+  }
+}
+
+function toggleAutoSubmit() {
+  autoSubmitEnabled = !autoSubmitEnabled;
+  try { localStorage.setItem(AUTO_SUBMIT_KEY, autoSubmitEnabled ? "1" : "0"); } catch (_) {}
+  updateAutoSubmitUI();
+}
+
+function showUnlocked() {
+  lockScreen.style.display = "none";
+  mainContent.style.display = "block";
+  updateAutoSubmitUI();
+  loadShiftCount();
+  renderHistory();
+  drawSnakeScene();
+  setTimeout(() => document.getElementById("rawInput").focus(), 30);
+}
+
+function unlockApp(e) {
+  if (e) e.preventDefault();
+  if (pinInput.value.trim() === ACCESS_PIN) {
+    try { localStorage.setItem(STORAGE_KEY, "1"); } catch (_) {}
+    pinErr.textContent = "";
+    pinInput.value = "";
+    showUnlocked();
+  } else {
+    pinErr.textContent = "Incorrect access PIN";
+    pinInput.select();
+  }
+}
+
+function lockApp() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  snakeRunning = false;
+  clearInterval(snakeTimer);
+  mainContent.style.display = "none";
+  lockScreen.style.display = "block";
+  pinErr.textContent = "";
+  pinInput.value = "";
+  setTimeout(() => pinInput.focus(), 30);
+}
+
+(function checkAuth() {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) === "1") {
+      showUnlocked();
+      return;
+    }
+  } catch (_) {}
+  lockScreen.style.display = "block";
+  mainContent.style.display = "none";
+})();
+
+/* Normalized Building Directory */
+const BUILDINGS = [
+  { id: "APPA", bldg: "Applewood Village Building A", addr: "3805 Marlborough Dr NE, Calgary, AB T2A 5M1" },
+  { id: "APPB", bldg: "Applewood Village Building B", addr: "3805 Marlborough Dr NE, Calgary, AB T2A 5M1" },
+  { id: "APPF", bldg: "Applewood Village Building F", addr: "3805 Marlborough Dr NE, Calgary, AB T2A 5M1" },
+  { id: "CNA",  bldg: "Canada West Courts A", addr: "7315 Yellowhead Trail, Edmonton, AB" },
+  { id: "CNB",  bldg: "Canada West Courts B", addr: "7315 Yellowhead Trail, Edmonton, AB" },
+  { id: "CNC",  bldg: "Canada West Courts C", addr: "7315 Yellowhead Trail, Edmonton, AB" },
+  { id: "RDPN", bldg: "Reid Park Estates - North Building", addr: "121 Clancy Drive, Saskatoon, SK, S7M 5J9" },
+  { id: "RPDE", bldg: "Reid Park Estates - East Building", addr: "422 Fairmont Drive, Saskatoon, SK S7M 4P1" },
+  { id: "RDPW", bldg: "Reid Park Estates - West Building", addr: "311 Pendygrasse road, Saskatoon, SK S7M 5J7" },
+  { id: "ANG",  bldg: "Angela Dawn", addr: "125 Ave O South, Saskatoon, SK" },
+  { id: "ASH",  bldg: "Ashford Manor", addr: "510 Avenue X South, Saskatoon, SK" },
+  { id: "LDS",  bldg: "Lady Smith", addr: "202 Ave V South, Saskatoon, SK" },
+  { id: "WST",  bldg: "West Ridge", addr: "208 Ave V South, Saskatoon, SK" },
+  { id: "MYF",  bldg: "Mayfair Manor", addr: "407 5 Ave SE, AB T1A 8C2" },
+  { id: "MRD",  bldg: "Meredith Road Apartments", addr: "650 Meredith Road NE Calgary AB" },
+  { id: "TST",  bldg: "The Stanley (Granville House)", addr: "510 21 Ave SW Calgary AB" },
+  { id: "GLMA", bldg: "Glenmore Gardens - Tower A (2127)", addr: "2105 90 Ave SW Calgary AB" },
+  { id: "GLMB", bldg: "Glenmore Gardens - Tower B (2105)", addr: "2105 90 Ave SW Calgary AB" },
+  { id: "GLME", bldg: "Glenmore Gardens - Elata Tower E", addr: "2160 Paliswood Rd SW, Calgary, AB" },
+  { id: "WVR",  bldg: "Waver Tree Apartments", addr: "26 Maxwell Crescent, Saskatoon, SK" }
+];
+
+const EXACT_TAGS = {
+  "GLMEXTNRTHW": "GLME", "GLMINTEAST": "GLME", "GLMINTNEAST": "GLME", "GLMINTSEAST": "GLME",
+  "GLMINTLBBYA000462": "GLMA", "GLMINTLBBYB000462": "GLMB"
+};
+
+const PREFIX_RULES = [
+  ["APPA", "APPA"], ["APPB", "APPB"], ["APPF", "APPF"],
+  ["RDPN", "RDPN"], ["RPDE", "RPDE"], ["RDPE", "RPDE"], ["RDPW", "RDPW"],
+  ["CNA", "CNA"], ["CNB", "CNB"], ["CNC", "CNC"],
+  ["ANG", "ANG"], ["ASH", "ASH"], ["LDS", "LDS"], ["WST", "WST"],
+  ["MYF", "MYF"], ["MRD", "MRD"], ["TST", "TST"], ["WVR", "WVR"]
+];
+
+const PRESETS = [
+  ["grid-res", "res", "Resident Movement", "Resident entered the building"],
+  ["grid-res", "res", "Resident Movement", "Resident left the building"],
+  ["grid-res", "res", "Resident Movement", "Resident movement inside the building"],
+  ["grid-res", "res", "Resident Movement", "Resident movement outside the building"],
+  ["grid-res", "res", "Resident Movement", "Resident using laundry machine"],
+  ["grid-res", "res", "Resident Movement", "Residents kids playing inside the building"],
+  ["grid-res", "res", "Resident Movement", "Resident lets another resident inside the building"],
+  ["grid-res", "res", "Resident Movement", "Resident seen in the hallway area"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Staff entered the building"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Staff movement inside the building"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Staff left the building"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Staff movement outside the building"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Staff was seen working inside the building"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Staff was seen working outside the building"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Staff was seen inside the laundry room"],
+  ["grid-stf", "stf", "Visitor/Staff on Site", "Delivery person on site"],
+  ["grid-off", "off", "New Movement off site", "Unknown person movement outside of the building"],
+  ["grid-off", "off", "New Movement off site", "Unknown people walk off the site"],
+  ["grid-off", "off", "New Movement off site", "A person cycles off the site"],
+  ["grid-off", "off", "New Movement off site", "A person passed by the site"],
+  ["grid-off", "off", "New Movement off site", "A vehicle drove past the site"],
+  ["grid-off", "off", "New Movement off site", "A car halts in the parking area"],
+  ["grid-off", "off", "New Movement off site", "A car left the parking area"],
+  ["grid-off", "off", "New Movement off site", "A car enter the site"],
+  ["grid-off", "off", "New Movement off site", "A car drove past the site"]
+];
+
+const bldgSelect = document.getElementById("bldgSelect");
+BUILDINGS.forEach(b => {
+  const opt = document.createElement("option");
+  opt.value = b.id;
+  opt.textContent = `${b.bldg} — ${b.addr}`;
+  bldgSelect.appendChild(opt);
+});
+
+function getCustomRules() {
+  try {
+    return JSON.parse(localStorage.getItem(CUSTOM_RULES_KEY) || "{}");
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveCustomTagRule() {
+  const parsed = parseAlert(rawInput.value);
+  if (!parsed || !parsed.camTag) return;
+  const chosenBldgId = bldgSelect.value;
+  const rules = getCustomRules();
+  rules[parsed.camTag] = chosenBldgId;
+  try { localStorage.setItem(CUSTOM_RULES_KEY, JSON.stringify(rules)); } catch (_) {}
+  updateStatus();
+}
+
+function to12h(text) {
+  const m = text.match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);
+  if (!m) return "";
+  let h = parseInt(m[1], 10), min = m[2], ap = m[3];
+  if (ap) return `${h}:${min} ${ap.toUpperCase()}`;
+  const suf = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${h}:${min} ${suf}`;
+}
+
+function resolveBuilding(camTag) {
+  const customRules = getCustomRules();
+  if (customRules[camTag]) {
+    return BUILDINGS.find(b => b.id === customRules[camTag]) || null;
+  }
+  const exKey = Object.keys(EXACT_TAGS).find(k => camTag === k || camTag.startsWith(k));
+  if (exKey) return BUILDINGS.find(b => b.id === EXACT_TAGS[exKey]);
+  if (camTag.startsWith("GLM")) {
+    if (camTag.endsWith("000463")) return BUILDINGS.find(b => b.id === "GLME");
+    if (camTag.includes("A000462")) return BUILDINGS.find(b => b.id === "GLMA");
+    if (camTag.includes("B000462")) return BUILDINGS.find(b => b.id === "GLMB");
+    return null;
+  }
+  const hit = PREFIX_RULES.find(([pref]) => camTag.startsWith(pref));
+  if (hit) return BUILDINGS.find(b => b.id === hit[1]);
+  return null;
+}
+
+function parseAlert(raw) {
+  const lines = raw.split(/[\r\n•]+/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  const camTag = lines[0].split(/\s+/)[0].toUpperCase();
+  const timeStr = to12h(lines[lines.length - 1]);
+  if (!camTag || !timeStr) return null;
+  const matched = resolveBuilding(camTag);
+  return { camTag, timeStr, matched };
+}
+
+const rawInput = document.getElementById("rawInput");
+const manualBar = document.getElementById("manualBar");
+const detectedPill = document.getElementById("detectedPill");
+const detectedText = document.getElementById("detectedText");
+const detectedTime = document.getElementById("detectedTime");
+const copiedBox = document.getElementById("copiedBox");
+const copiedText = document.getElementById("copiedText");
+
+let lastOutput = "";
+let lastLogPayload = null;
+const presetButtons = [];
+
+function normalizePastedText(text) {
+  if (!text) return "";
+  if (/[\r\n]/.test(text)) {
+    const lines = text.split(/[\r\n•]+/).map(s => s.trim()).filter(Boolean);
+    return lines.length >= 2 ? `${lines[0]} • ${lines[lines.length - 1]}` : text.trim();
+  }
+  return text.trim();
+}
+
+function clearInput() {
+  rawInput.value = "";
+  manualBar.style.display = "none";
+  detectedPill.style.display = "none";
+  rawInput.focus();
+}
+
+async function pasteFromClipboard(force = false) {
+  if (!navigator.clipboard || !navigator.clipboard.readText) return false;
+  try {
+    const clip = await navigator.clipboard.readText();
+    if (!clip || !clip.trim()) return false;
+    const normalized = normalizePastedText(clip);
+    if (normalized === lastOutput) return false;
+    if (force || !rawInput.value.trim()) {
+      const parsed = parseAlert(normalized);
+      if (force || parsed) {
+        rawInput.value = normalized;
+        updateStatus();
+        return true;
+      }
+    }
+  } catch (_) {}
+  return false;
+}
+
+rawInput.addEventListener("pointerdown", () => {
+  if (!rawInput.value.trim()) pasteFromClipboard(false);
+});
+
+rawInput.addEventListener("focus", () => {
+  if (!rawInput.value.trim()) pasteFromClipboard(false);
+});
+
+window.addEventListener("focus", () => {
+  if (mainContent.style.display !== "none" && !rawInput.value.trim()) {
+    pasteFromClipboard(false);
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && mainContent.style.display !== "none" && !rawInput.value.trim()) {
+    pasteFromClipboard(false);
+  }
+});
+
+function updateStatus() {
+  const parsed = parseAlert(rawInput.value);
+  if (!parsed) {
+    manualBar.style.display = "none";
+    detectedPill.style.display = "none";
+    return;
+  }
+  detectedPill.style.display = "flex";
+  detectedTime.textContent = `@ ${parsed.timeStr}`;
+  if (parsed.matched) {
+    manualBar.style.display = "none";
+    detectedText.textContent = `✓ ${parsed.camTag} → ${parsed.matched.bldg}`;
+  } else {
+    manualBar.style.display = "flex";
+    detectedText.textContent = `⚠ ${parsed.camTag} (Select building below)`;
+  }
+}
+
+rawInput.addEventListener("paste", e => {
+  const pasted = (e.clipboardData || window.clipboardData)?.getData("text");
+  if (pasted && /[\r\n]/.test(pasted)) {
+    e.preventDefault();
+    rawInput.value = normalizePastedText(pasted);
+    updateStatus();
+  }
+});
+
+rawInput.addEventListener("input", updateStatus);
+
+function copyText(str, statusPrefix = "Copied: ") {
+  lastOutput = str;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(str).catch(() => fallbackCopy(str));
+  } else {
+    fallbackCopy(str);
+  }
+  copiedText.textContent = statusPrefix + str;
+  copiedBox.style.display = "flex";
+}
+
+function fallbackCopy(str) {
+  const ta = document.createElement("textarea");
+  ta.value = str;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+}
+
+function copyLast() {
+  if (lastOutput) copyText(lastOutput, "Copied: ");
+}
+
+/* =========================================================
+   DIRECT GOOGLE FORM AUTO-SUBMIT (HARDCODED FOR THELMIZ)
+   ========================================================= */
+function buildFormParams(payload) {
+  const params = new URLSearchParams();
+  params.set(FORM_ENTRIES.cro, MY_PROFILE.cro);
+  params.set(FORM_ENTRIES.staff, MY_PROFILE.staff);
+  params.set(FORM_ENTRIES.emp, MY_PROFILE.emp);
+  params.set(FORM_ENTRIES.doc, MY_PROFILE.doc);
+  params.set(FORM_ENTRIES.codes, MY_PROFILE.codes);
+  params.set(FORM_ENTRIES.act, payload.actType);
+  params.set(FORM_ENTRIES.bname, payload.bldg);
+  params.set(FORM_ENTRIES.baddr, payload.addr);
+  params.set(FORM_ENTRIES.tag, payload.camTag);
+  params.set(FORM_ENTRIES.notes, payload.notes);
+  params.set("fvv", "1");
+  params.set("pageHistory", "0");
+  return params;
+}
+
+async function autoSubmitGoogleForm(payload, finalLine) {
+  const params = buildFormParams(payload);
+  try {
+    await fetch(FORM_SUBMIT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: params.toString()
+    });
+    copyText(finalLine, "✅ Form Submitted & Copied: ");
+    return true;
+  } catch (_) {
+    const f = document.createElement("form");
+    f.method = "POST";
+    f.action = FORM_SUBMIT_URL;
+    f.target = "hiddenFormFrame";
+    f.style.display = "none";
+    for (const [k, v] of params.entries()) {
+      const inp = document.createElement("input");
+      inp.type = "hidden";
+      inp.name = k;
+      inp.value = v;
+      f.appendChild(inp);
+    }
+    document.body.appendChild(f);
+    f.submit();
+    setTimeout(() => f.remove(), 1500);
+    copyText(finalLine, "✅ Form Sent & Copied: ");
+    return true;
+  }
+}
+
+function submitLastAgain() {
+  if (lastLogPayload && lastOutput) {
+    autoSubmitGoogleForm(lastLogPayload, lastOutput);
+  }
+}
+
+function openPrefilledForm() {
+  if (!lastLogPayload) return;
+  const u = new URL(FORM_VIEW_URL);
+  u.searchParams.set("usp", "pp_url");
+  u.searchParams.set(FORM_ENTRIES.cro, MY_PROFILE.cro);
+  u.searchParams.set(FORM_ENTRIES.staff, MY_PROFILE.staff);
+  u.searchParams.set(FORM_ENTRIES.emp, MY_PROFILE.emp);
+  u.searchParams.set(FORM_ENTRIES.doc, MY_PROFILE.doc);
+  u.searchParams.set(FORM_ENTRIES.codes, MY_PROFILE.codes);
+  u.searchParams.set(FORM_ENTRIES.act, lastLogPayload.actType);
+  u.searchParams.set(FORM_ENTRIES.bname, lastLogPayload.bldg);
+  u.searchParams.set(FORM_ENTRIES.baddr, lastLogPayload.addr);
+  u.searchParams.set(FORM_ENTRIES.tag, lastLogPayload.camTag);
+  u.searchParams.set(FORM_ENTRIES.notes, lastLogPayload.notes);
+  window.open(u.toString(), "_blank");
+}
+
+/* Shift Log History (Last 10) */
+function addToHistory(line, submitted) {
+  try {
+    const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    list.unshift({ line, submitted: !!submitted });
+    const trimmed = list.slice(0, 10);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+    renderHistory();
+  } catch (_) {}
+}
+
+function renderHistory() {
+  try {
+    const rawList = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    const list = rawList.map(x => typeof x === "string" ? { line: x, submitted: false } : x);
+    const wrap = document.getElementById("historyWrap");
+    const container = document.getElementById("historyList");
+    const title = document.getElementById("historyTitle");
+    if (!list.length) {
+      wrap.style.display = "none";
+      return;
+    }
+    wrap.style.display = "block";
+    title.textContent = `Recent Shift Logs (${list.length})`;
+    container.innerHTML = "";
+    list.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "hist-item";
+      const sp = document.createElement("span");
+      sp.textContent = (item.submitted ? "✅ " : "") + item.line;
+      sp.title = item.line;
+      const btn = document.createElement("button");
+      btn.textContent = "Copy";
+      btn.onclick = () => copyText(item.line, "Copied: ");
+      row.appendChild(sp);
+      row.appendChild(btn);
+      container.appendChild(row);
+    });
+  } catch (_) {}
+}
+
+function toggleHistory() {
+  const list = document.getElementById("historyList");
+  const arrow = document.getElementById("historyArrow");
+  const isOpen = list.style.display === "flex";
+  list.style.display = isOpen ? "none" : "flex";
+  arrow.textContent = isOpen ? "▾ Show" : "▴ Hide";
+}
+
+/* Build Preset Buttons */
+PRESETS.forEach(([gridId, cls, actType, label], idx) => {
+  const btn = document.createElement("button");
+  btn.className = `preset ${cls}`;
+  btn.title = label;
+
+  if (idx < 9) {
+    const kbd = document.createElement("span");
+    kbd.className = "kbd-hint";
+    kbd.textContent = String(idx + 1);
+    btn.appendChild(kbd);
+  }
+
+  const lblSpan = document.createElement("span");
+  lblSpan.className = "lbl";
+  lblSpan.textContent = label;
+  btn.appendChild(lblSpan);
+
+  btn.onclick = async () => {
+    if (!rawInput.value.trim()) {
+      await pasteFromClipboard(true);
+    }
+    const parsed = parseAlert(rawInput.value);
+    if (!parsed) {
+      rawInput.focus();
+      return;
+    }
+    const bObj = parsed.matched || BUILDINGS.find(b => b.id === bldgSelect.value);
+    const noteBody = `${label.trim()} @${parsed.timeStr}`;
+    const finalLine = `${parsed.camTag}-${bObj.bldg.trim()}-${bObj.addr.trim()}-${noteBody}`;
+
+    lastLogPayload = {
+      camTag: parsed.camTag,
+      bldg: bObj.bldg.trim(),
+      addr: bObj.addr.trim(),
+      actType,
+      notes: `${label.trim()} @ ${parsed.timeStr}`
+    };
+
+    let wasSubmitted = false;
+    if (autoSubmitEnabled) {
+      wasSubmitted = await autoSubmitGoogleForm(lastLogPayload, finalLine);
+    } else {
+      copyText(finalLine, "Copied: ");
+    }
+
+    adjustShiftCount(1);
+    addToHistory(finalLine, wasSubmitted);
+    rawInput.value = "";
+    manualBar.style.display = "none";
+    detectedPill.style.display = "none";
+  };
+
+  presetButtons.push(btn);
+  document.getElementById(gridId).appendChild(btn);
+});
+
+/* =========================================================
+   SNAKE EAT MINI-GAME
+   ========================================================= */
+const snakeCanvas = document.getElementById("snakeCanvas");
+const sctx = snakeCanvas.getContext("2d");
+const snakeOverlay = document.getElementById("snakeOverlay");
+const snakeMsg = document.getElementById("snakeMsg");
+const snakeScoreEl = document.getElementById("snakeScore");
+const snakeBestEl = document.getElementById("snakeBest");
+
+const SNAKE_BEST_KEY = "thelmiz_snake_best_v1";
+let snakeBest = 0;
+try { snakeBest = parseInt(localStorage.getItem(SNAKE_BEST_KEY) || "0", 10) || 0; } catch (_) {}
+snakeBestEl.textContent = snakeBest;
+
+const CELL = 14;
+const COLS = Math.floor(snakeCanvas.width / CELL);
+const ROWS = Math.floor(snakeCanvas.height / CELL);
+
+let snake = [];
+let dir = { x: 1, y: 0 };
+let nextDir = { x: 1, y: 0 };
+let food = { x: 20, y: 7 };
+let snakeScore = 0;
+let snakeRunning = false;
+let snakeTimer = null;
+
+function spawnFood() {
+  while (true) {
+    const fx = Math.floor(Math.random() * COLS);
+    const fy = Math.floor(Math.random() * ROWS);
+    if (!snake.some(seg => seg.x === fx && seg.y === fy)) {
+      food = { x: fx, y: fy };
+      break;
+    }
+  }
+}
+
+function startSnakeGame() {
+  clearInterval(snakeTimer);
+  snake = [
+    { x: 10, y: 7 },
+    { x: 9, y: 7 },
+    { x: 8, y: 7 }
+  ];
+  dir = { x: 1, y: 0 };
+  nextDir = { x: 1, y: 0 };
+  snakeScore = 0;
+  snakeScoreEl.textContent = "0";
+  spawnFood();
+  snakeRunning = true;
+  snakeOverlay.style.display = "none";
+  drawSnakeScene();
+  snakeTimer = setInterval(stepSnake, 115);
+}
+
+function endSnakeGame() {
+  snakeRunning = false;
+  clearInterval(snakeTimer);
+  if (snakeScore > snakeBest) {
+    snakeBest = snakeScore;
+    snakeBestEl.textContent = snakeBest;
+    try { localStorage.setItem(SNAKE_BEST_KEY, String(snakeBest)); } catch (_) {}
+  }
+  snakeMsg.textContent = `Game Over! Apples Eaten: ${snakeScore}`;
+  snakeOverlay.querySelector("button").textContent = "↻ Play Again";
+  snakeOverlay.style.display = "flex";
+}
+
+function setSnakeDir(nx, ny) {
+  if (!snakeRunning) return;
+  if (nx === -dir.x && ny === -dir.y) return;
+  nextDir = { x: nx, y: ny };
+}
+
+function stepSnake() {
+  if (!snakeRunning) return;
+  dir = nextDir;
+  const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+    drawSnakeScene();
+    endSnakeGame();
+    return;
+  }
+
+  if (snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+    drawSnakeScene();
+    endSnakeGame();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    snakeScore += 10;
+    snakeScoreEl.textContent = snakeScore;
+    spawnFood();
+  } else {
+    snake.pop();
+  }
+
+  drawSnakeScene();
+}
+
+function drawSnakeScene() {
+  const W = snakeCanvas.width;
+  const H = snakeCanvas.height;
+
+  sctx.fillStyle = "#f4f1ea";
+  sctx.fillRect(0, 0, W, H);
+
+  sctx.strokeStyle = "rgba(214, 207, 194, 0.45)";
+  sctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += CELL) {
+    sctx.beginPath();
+    sctx.moveTo(x, 0);
+    sctx.lineTo(x, H);
+    sctx.stroke();
+  }
+  for (let y = 0; y <= H; y += CELL) {
+    sctx.beginPath();
+    sctx.moveTo(0, y);
+    sctx.lineTo(W, y);
+    sctx.stroke();
+  }
+
+  const fx = food.x * CELL + CELL / 2;
+  const fy = food.y * CELL + CELL / 2;
+  sctx.fillStyle = "#c2410c";
+  sctx.beginPath();
+  sctx.arc(fx, fy + 1, CELL * 0.36, 0, Math.PI * 2);
+  sctx.fill();
+  sctx.fillStyle = "#466d5d";
+  sctx.beginPath();
+  sctx.ellipse(fx + 2, fy - 4, 3, 1.6, -0.5, 0, Math.PI * 2);
+  sctx.fill();
+
+  snake.forEach((seg, idx) => {
+    const px = seg.x * CELL + 1.5;
+    const py = seg.y * CELL + 1.5;
+    const size = CELL - 3;
+    sctx.fillStyle = idx === 0 ? "#2c4a3e" : "#5c8374";
+    sctx.beginPath();
+    sctx.roundRect(px, py, size, size, idx === 0 ? 4 : 3);
+    sctx.fill();
+
+    if (idx === 0) {
+      sctx.fillStyle = "#fffdfa";
+      sctx.fillRect(px + 2.5, py + 2.5, 2, 2);
+      sctx.fillRect(px + size - 4.5, py + 2.5, 2, 2);
+    }
+  });
+}
+
+let touchStartX = 0, touchStartY = 0;
+snakeCanvas.addEventListener("pointerdown", e => {
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+});
+
+snakeCanvas.addEventListener("pointerup", e => {
+  if (!snakeRunning) return;
+  const dx = e.clientX - touchStartX;
+  const dy = e.clientY - touchStartY;
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    setSnakeDir(dx > 0 ? 1 : -1, 0);
+  } else {
+    setSnakeDir(0, dy > 0 ? 1 : -1);
+  }
+});
+
+document.addEventListener("keydown", e => {
+  if (mainContent.style.display === "none") return;
+
+  if (snakeRunning) {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { e.preventDefault(); setSnakeDir(-1, 0); return; }
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { e.preventDefault(); setSnakeDir(1, 0); return; }
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { e.preventDefault(); setSnakeDir(0, -1); return; }
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { e.preventDefault(); setSnakeDir(0, 1); return; }
+  }
+
+  if (e.key >= "1" && e.key <= "9" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const parsed = parseAlert(rawInput.value);
+    if (parsed) {
+      e.preventDefault();
+      const targetBtn = presetButtons[parseInt(e.key, 10) - 1];
+      if (targetBtn) targetBtn.click();
+    }
+  }
+});
+</script>
+</body>
+</html>
