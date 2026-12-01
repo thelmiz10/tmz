@@ -386,7 +386,7 @@
     border-color: #dec0ae;
   }
 
-  /* Copied & Submitted Banner */
+  /* Copied & Pre-filled Form Banner */
   .copied-box {
     display: flex;
     align-items: center;
@@ -741,7 +741,7 @@
       </div>
       <div class="header-right">
         <div class="header-actions">
-          <button class="hdr-btn auto-on" id="autoSubmitToggle" onclick="toggleAutoSubmit()" title="Toggle automatic Google Form submission on preset click">⚡ Auto-Submit: ON</button>
+          <button class="hdr-btn auto-on" id="autoOpenFormToggle" onclick="toggleAutoOpenForm()" title="Automatically open pre-filled Google Form tab on preset click">⚡ Auto-Open Form: ON</button>
           <button class="hdr-btn" onclick="lockApp()" title="Lock access">🔒 Lock</button>
         </div>
         <div class="log-counter-pill" title="Live Shift Log Count (1:00 PM – 10:00 PM IST)">
@@ -754,7 +754,7 @@
     </div>
 
     <div class="top-row">
-      <input type="text" id="rawInput" placeholder="Tap here to auto-paste Ring alert..." />
+      <input type="text" id="rawInput" placeholder="Tap here or 📋 Paste Ring alert..." />
       <button class="clear-btn" onclick="clearInput()" title="Clear input">✕</button>
       <button class="paste-btn" onclick="pasteFromClipboard(true)" title="Read clipboard">📋 Paste</button>
     </div>
@@ -784,8 +784,7 @@
       <span id="copiedText"></span>
       <div class="copied-actions">
         <button onclick="copyLast()">Copy</button>
-        <button onclick="submitLastAgain()" title="Re-submit this entry to Google Form">Resend</button>
-        <button class="form-btn" onclick="openPrefilledForm()" title="Open pre-filled Google Form in new tab">Form ↗</button>
+        <button class="form-btn" onclick="openPrefilledForm()" title="Open pre-filled Google Form in signed-in browser tab">Submit Form ↗</button>
       </div>
     </div>
 
@@ -826,11 +825,8 @@
   </div>
 </div>
 
-<!-- Hidden iframe fallback for direct Google Form submission -->
-<iframe name="hiddenFormFrame" id="hiddenFormFrame" style="display:none;"></iframe>
-
 <script>
-// Personal hardcoded profile — zero setup required
+// Personal hardcoded profile — matches exact Google Form values
 const MY_PROFILE = {
   cro: "Thelmiz Muhammed Ali",
   emp: "14187",
@@ -839,16 +835,15 @@ const MY_PROFILE = {
   codes: "Code 1"
 };
 
-const ACCESS_PIN = "963.";
+const ACCESS_PIN = "9865";
 const STORAGE_KEY = "thelmiz_al_unlocked_v1";
 const CUSTOM_RULES_KEY = "thelmiz_custom_tag_rules_v1";
 const HISTORY_KEY = "thelmiz_shift_history_v1";
-const AUTO_SUBMIT_KEY = "thelmiz_auto_submit_v1";
+const AUTO_OPEN_KEY = "thelmiz_auto_open_form_v1";
 const SHIFT_COUNT_KEY = "thelmiz_shift_count_v1";
 
 const FORM_ID = "1FAIpQLScYoonvPgt49zSwoBdZDQddyvN8h-slPCFlwowLcvyFnksFwQ";
 const FORM_VIEW_URL = `https://docs.google.com/forms/d/e/${FORM_ID}/viewform`;
-const FORM_SUBMIT_URL = `https://docs.google.com/forms/d/e/${FORM_ID}/formResponse`;
 
 const FORM_ENTRIES = {
   cro: "entry.288538840",
@@ -869,7 +864,7 @@ const pinInput = document.getElementById("pinInput");
 const pinErr = document.getElementById("pinErr");
 
 /* =========================================================
-   LIVE SHIFT LOG COUNTER (Auto-resets per IST shift date)
+   LIVE SHIFT LOG COUNTER (Auto-resets per IST date)
    ========================================================= */
 function getIstDateKey() {
   try {
@@ -912,34 +907,37 @@ function resetShiftCount() {
   saveShiftCount(0);
 }
 
-let autoSubmitEnabled = true;
+/* =========================================================
+   AUTO-OPEN PRE-FILLED GOOGLE FORM TOGGLE
+   ========================================================= */
+let autoOpenFormEnabled = true;
 try {
-  const savedAuto = localStorage.getItem(AUTO_SUBMIT_KEY);
-  if (savedAuto === "0") autoSubmitEnabled = false;
+  const savedAuto = localStorage.getItem(AUTO_OPEN_KEY);
+  if (savedAuto === "0") autoOpenFormEnabled = false;
 } catch (_) {}
 
-function updateAutoSubmitUI() {
-  const btn = document.getElementById("autoSubmitToggle");
+function updateAutoOpenUI() {
+  const btn = document.getElementById("autoOpenFormToggle");
   if (!btn) return;
-  if (autoSubmitEnabled) {
-    btn.textContent = "⚡ Auto-Submit: ON";
+  if (autoOpenFormEnabled) {
+    btn.textContent = "⚡ Auto-Open Form: ON";
     btn.classList.add("auto-on");
   } else {
-    btn.textContent = "⚡ Auto-Submit: OFF";
+    btn.textContent = "⚡ Auto-Open Form: OFF";
     btn.classList.remove("auto-on");
   }
 }
 
-function toggleAutoSubmit() {
-  autoSubmitEnabled = !autoSubmitEnabled;
-  try { localStorage.setItem(AUTO_SUBMIT_KEY, autoSubmitEnabled ? "1" : "0"); } catch (_) {}
-  updateAutoSubmitUI();
+function toggleAutoOpenForm() {
+  autoOpenFormEnabled = !autoOpenFormEnabled;
+  try { localStorage.setItem(AUTO_OPEN_KEY, autoOpenFormEnabled ? "1" : "0"); } catch (_) {}
+  updateAutoOpenUI();
 }
 
 function showUnlocked() {
   lockScreen.style.display = "none";
   mainContent.style.display = "block";
-  updateAutoSubmitUI();
+  updateAutoOpenUI();
   loadShiftCount();
   renderHistory();
   drawSnakeScene();
@@ -981,7 +979,7 @@ function lockApp() {
   mainContent.style.display = "none";
 })();
 
-/* Normalized Building Directory */
+/* Normalized Building Directory (Exact Google Form dropdown strings) */
 const BUILDINGS = [
   { id: "APPA", bldg: "Applewood Village Building A", addr: "3805 Marlborough Dr NE, Calgary, AB T2A 5M1" },
   { id: "APPB", bldg: "Applewood Village Building B", addr: "3805 Marlborough Dr NE, Calgary, AB T2A 5M1" },
@@ -997,7 +995,7 @@ const BUILDINGS = [
   { id: "LDS",  bldg: "Lady Smith", addr: "202 Ave V South, Saskatoon, SK" },
   { id: "WST",  bldg: "West Ridge", addr: "208 Ave V South, Saskatoon, SK" },
   { id: "MYF",  bldg: "Mayfair Manor", addr: "407 5 Ave SE, AB T1A 8C2" },
-  { id: "MRD",  bldg: "Meredith Road Apartments", addr: "650 Meredith Road NE Calgary AB" },
+  { id: "MRD",  bldg: "Meredith Road Apartment", addr: "650 Meredith Road NE Calgary AB" },
   { id: "TST",  bldg: "The Stanley (Granville House)", addr: "510 21 Ave SW Calgary AB" },
   { id: "GLMA", bldg: "Glenmore Gardens - Tower A (2127)", addr: "2105 90 Ave SW Calgary AB" },
   { id: "GLMB", bldg: "Glenmore Gardens - Tower B (2105)", addr: "2105 90 Ave SW Calgary AB" },
@@ -1101,9 +1099,11 @@ function resolveBuilding(camTag) {
 }
 
 function parseAlert(raw) {
-  const lines = raw.split(/[\r\n•]+/).map(s => s.trim()).filter(Boolean);
+  if (!raw) return null;
+  const cleaned = raw.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").trim();
+  const lines = cleaned.split(/[\r\n•|]+/).map(s => s.trim()).filter(Boolean);
   if (!lines.length) return null;
-  const camTag = lines[0].split(/\s+/)[0].toUpperCase();
+  const camTag = lines[0].split(/\s+/)[0].replace(/[^A-Za-z0-9_-]/g, "").toUpperCase();
   const timeStr = to12h(lines[lines.length - 1]);
   if (!camTag || !timeStr) return null;
   const matched = resolveBuilding(camTag);
@@ -1124,11 +1124,12 @@ const presetButtons = [];
 
 function normalizePastedText(text) {
   if (!text) return "";
-  if (/[\r\n]/.test(text)) {
-    const lines = text.split(/[\r\n•]+/).map(s => s.trim()).filter(Boolean);
-    return lines.length >= 2 ? `${lines[0]} • ${lines[lines.length - 1]}` : text.trim();
+  const cleaned = text.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").trim();
+  if (/[\r\n]/.test(cleaned)) {
+    const lines = cleaned.split(/[\r\n•|]+/).map(s => s.trim()).filter(Boolean);
+    return lines.length >= 2 ? `${lines[0]} • ${lines[lines.length - 1]}` : cleaned;
   }
-  return text.trim();
+  return cleaned;
 }
 
 function clearInput() {
@@ -1144,19 +1145,19 @@ async function pasteFromClipboard(force = false) {
     const clip = await navigator.clipboard.readText();
     if (!clip || !clip.trim()) return false;
     const normalized = normalizePastedText(clip);
+    // Do not overwrite with our own formatted log output
     if (normalized === lastOutput) return false;
-    if (force || !rawInput.value.trim()) {
-      const parsed = parseAlert(normalized);
-      if (force || parsed) {
-        rawInput.value = normalized;
-        updateStatus();
-        return true;
-      }
+    const parsed = parseAlert(normalized);
+    if (force || (parsed && normalized !== rawInput.value.trim())) {
+      rawInput.value = normalized;
+      updateStatus();
+      return true;
     }
   } catch (_) {}
   return false;
 }
 
+/* Auto-paste on tap/click inside input box */
 rawInput.addEventListener("pointerdown", () => {
   if (!rawInput.value.trim()) pasteFromClipboard(false);
 });
@@ -1165,6 +1166,7 @@ rawInput.addEventListener("focus", () => {
   if (!rawInput.value.trim()) pasteFromClipboard(false);
 });
 
+/* Auto-paste when switching back from Ring tab/app */
 window.addEventListener("focus", () => {
   if (mainContent.style.display !== "none" && !rawInput.value.trim()) {
     pasteFromClipboard(false);
@@ -1197,7 +1199,7 @@ function updateStatus() {
 
 rawInput.addEventListener("paste", e => {
   const pasted = (e.clipboardData || window.clipboardData)?.getData("text");
-  if (pasted && /[\r\n]/.test(pasted)) {
+  if (pasted) {
     e.preventDefault();
     rawInput.value = normalizePastedText(pasted);
     updateStatus();
@@ -1206,88 +1208,41 @@ rawInput.addEventListener("paste", e => {
 
 rawInput.addEventListener("input", updateStatus);
 
+/* Reliable synchronous + async clipboard copy (runs BEFORE any async/window open) */
 function copyText(str, statusPrefix = "Copied: ") {
   lastOutput = str;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(str).catch(() => fallbackCopy(str));
-  } else {
-    fallbackCopy(str);
-  }
-  copiedText.textContent = statusPrefix + str;
-  copiedBox.style.display = "flex";
-}
+  let copiedOk = false;
 
-function fallbackCopy(str) {
-  const ta = document.createElement("textarea");
-  ta.value = str;
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand("copy");
-  ta.remove();
+  // 1. Synchronous fallback first so user gesture is never lost on iOS/Chrome
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = str;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, str.length);
+    copiedOk = document.execCommand("copy");
+    ta.remove();
+  } catch (_) {}
+
+  // 2. Modern Clipboard API as reinforcement
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(str).catch(() => {});
+  }
+
+  copiedText.textContent = (copiedOk ? statusPrefix : "Copied: ") + str;
+  copiedBox.style.display = "flex";
 }
 
 function copyLast() {
   if (lastOutput) copyText(lastOutput, "Copied: ");
 }
 
-/* =========================================================
-   DIRECT GOOGLE FORM AUTO-SUBMIT (HARDCODED FOR THELMIZ)
-   ========================================================= */
-function buildFormParams(payload) {
-  const params = new URLSearchParams();
-  params.set(FORM_ENTRIES.cro, MY_PROFILE.cro);
-  params.set(FORM_ENTRIES.staff, MY_PROFILE.staff);
-  params.set(FORM_ENTRIES.emp, MY_PROFILE.emp);
-  params.set(FORM_ENTRIES.doc, MY_PROFILE.doc);
-  params.set(FORM_ENTRIES.codes, MY_PROFILE.codes);
-  params.set(FORM_ENTRIES.act, payload.actType);
-  params.set(FORM_ENTRIES.bname, payload.bldg);
-  params.set(FORM_ENTRIES.baddr, payload.addr);
-  params.set(FORM_ENTRIES.tag, payload.camTag);
-  params.set(FORM_ENTRIES.notes, payload.notes);
-  params.set("fvv", "1");
-  params.set("pageHistory", "0");
-  return params;
-}
-
-async function autoSubmitGoogleForm(payload, finalLine) {
-  const params = buildFormParams(payload);
-  try {
-    await fetch(FORM_SUBMIT_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-      body: params.toString()
-    });
-    copyText(finalLine, "✅ Form Submitted & Copied: ");
-    return true;
-  } catch (_) {
-    const f = document.createElement("form");
-    f.method = "POST";
-    f.action = FORM_SUBMIT_URL;
-    f.target = "hiddenFormFrame";
-    f.style.display = "none";
-    for (const [k, v] of params.entries()) {
-      const inp = document.createElement("input");
-      inp.type = "hidden";
-      inp.name = k;
-      inp.value = v;
-      f.appendChild(inp);
-    }
-    document.body.appendChild(f);
-    f.submit();
-    setTimeout(() => f.remove(), 1500);
-    copyText(finalLine, "✅ Form Sent & Copied: ");
-    return true;
-  }
-}
-
-function submitLastAgain() {
-  if (lastLogPayload && lastOutput) {
-    autoSubmitGoogleForm(lastLogPayload, lastOutput);
-  }
-}
-
+/* Open Pre-Filled Google Form in Signed-In Google Browser Tab */
 function openPrefilledForm() {
   if (!lastLogPayload) return;
   const u = new URL(FORM_VIEW_URL);
@@ -1302,14 +1257,14 @@ function openPrefilledForm() {
   u.searchParams.set(FORM_ENTRIES.baddr, lastLogPayload.addr);
   u.searchParams.set(FORM_ENTRIES.tag, lastLogPayload.camTag);
   u.searchParams.set(FORM_ENTRIES.notes, lastLogPayload.notes);
-  window.open(u.toString(), "_blank");
+  window.open(u.toString(), "al_google_form_tab");
 }
 
 /* Shift Log History (Last 10) */
-function addToHistory(line, submitted) {
+function addToHistory(line) {
   try {
     const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-    list.unshift({ line, submitted: !!submitted });
+    list.unshift(line);
     const trimmed = list.slice(0, 10);
     localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
     renderHistory();
@@ -1319,7 +1274,7 @@ function addToHistory(line, submitted) {
 function renderHistory() {
   try {
     const rawList = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-    const list = rawList.map(x => typeof x === "string" ? { line: x, submitted: false } : x);
+    const list = rawList.map(x => typeof x === "string" ? x : x.line);
     const wrap = document.getElementById("historyWrap");
     const container = document.getElementById("historyList");
     const title = document.getElementById("historyTitle");
@@ -1334,11 +1289,11 @@ function renderHistory() {
       const row = document.createElement("div");
       row.className = "hist-item";
       const sp = document.createElement("span");
-      sp.textContent = (item.submitted ? "✅ " : "") + item.line;
-      sp.title = item.line;
+      sp.textContent = item;
+      sp.title = item;
       const btn = document.createElement("button");
       btn.textContent = "Copy";
-      btn.onclick = () => copyText(item.line, "Copied: ");
+      btn.onclick = () => copyText(item, "Copied: ");
       row.appendChild(sp);
       row.appendChild(btn);
       container.appendChild(row);
@@ -1373,6 +1328,7 @@ PRESETS.forEach(([gridId, cls, actType, label], idx) => {
   btn.appendChild(lblSpan);
 
   btn.onclick = async () => {
+    // Try pulling from clipboard first if input is empty
     if (!rawInput.value.trim()) {
       await pasteFromClipboard(true);
     }
@@ -1393,18 +1349,19 @@ PRESETS.forEach(([gridId, cls, actType, label], idx) => {
       notes: `${label.trim()} @ ${parsed.timeStr}`
     };
 
-    let wasSubmitted = false;
-    if (autoSubmitEnabled) {
-      wasSubmitted = await autoSubmitGoogleForm(lastLogPayload, finalLine);
-    } else {
-      copyText(finalLine, "Copied: ");
-    }
-
+    // 1. Copy immediately
+    copyText(finalLine, "✅ Copied: ");
     adjustShiftCount(1);
-    addToHistory(finalLine, wasSubmitted);
+    addToHistory(finalLine);
+
     rawInput.value = "";
     manualBar.style.display = "none";
     detectedPill.style.display = "none";
+
+    // 2. Open pre-filled Google Form in your signed-in browser tab so 1 tap on Submit saves it
+    if (autoOpenFormEnabled) {
+      openPrefilledForm();
+    }
   };
 
   presetButtons.push(btn);
